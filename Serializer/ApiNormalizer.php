@@ -2,8 +2,8 @@
 
 namespace MauticPlugin\CustomObjectsBundle\Serializer;
 
-use ApiPlatform\Core\Api\IriConverterInterface;
-use ApiPlatform\Core\Exception\InvalidArgumentException;
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
+use ApiPlatform\Metadata\IriConverterInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManager;
 use MauticPlugin\CustomObjectsBundle\Entity\CustomField;
@@ -45,12 +45,12 @@ final class ApiNormalizer implements NormalizerInterface, DenormalizerInterface,
         $this->iriConverter            = $iriConverter;
     }
 
-    public function supportsNormalization($data, $format = null)
+    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
-        return $this->decorated->supportsNormalization($data, $format);
+        return $this->decorated->supportsNormalization($data, $format, $context);
     }
 
-    public function normalize($object, $format = null, array $context = [])
+    public function normalize(mixed $object, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
         if ($object instanceof CustomItem) {
             return $this->normalizeCustomItem($object, $format, $context);
@@ -59,30 +59,35 @@ final class ApiNormalizer implements NormalizerInterface, DenormalizerInterface,
         return $this->decorated->normalize($object, $format, $context);
     }
 
-    public function supportsDenormalization($data, $type, $format = null)
+    public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
-        return $this->decorated->supportsDenormalization($data, $type, $format);
+        return $this->decorated->supportsDenormalization($data, $type, $format, $context);
     }
 
     /**
      * @throws InvalidArgumentException
      * @throws ExceptionInterface
      */
-    public function denormalize($data, $class, $format = null, array $context = [])
+    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
-        if (CustomItem::class === $class) {
-            return $this->denormalizeCustomItem($data, $class, $format, $context);
+        if (CustomItem::class === $type) {
+            return $this->denormalizeCustomItem($data, $type, $format, $context);
         }
 
-        if (CustomField::class === $class) {
-            return $this->denormalizeCustomField($data, $class, $format, $context);
+        if (CustomField::class === $type) {
+            return $this->denormalizeCustomField($data, $type, $format, $context);
         }
 
-        if (CustomFieldOption::class === $class) {
-            return $this->denormalizeCustomFieldOption($data, $class, $format, $context);
+        if (CustomFieldOption::class === $type) {
+            return $this->denormalizeCustomFieldOption($data, $type, $format, $context);
         }
 
-        return $this->decorated->denormalize($data, $class, $format, $context);
+        return $this->decorated->denormalize($data, $type, $format, $context);
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return ['*' => false];
     }
 
     public function setSerializer(SerializerInterface $serializer): void
@@ -100,7 +105,8 @@ final class ApiNormalizer implements NormalizerInterface, DenormalizerInterface,
         // Change id to IRI
         if (array_key_exists('fieldValues', $normalizedObject)) {
             foreach ($normalizedObject['fieldValues'] as &$values) {
-                $values['id'] = $this->iriConverter->getItemIriFromResourceClass(CustomField::class, [intval($values['id'])]);
+                $fieldReference = $this->em->getReference(CustomField::class, intval($values['id']));
+                $values['id']   = $this->iriConverter->getIriFromResource($fieldReference);
             }
         }
 
@@ -114,7 +120,7 @@ final class ApiNormalizer implements NormalizerInterface, DenormalizerInterface,
     {
         if (array_key_exists('fieldValues', $data) && is_iterable($data['fieldValues'])) {
             foreach ($data['fieldValues'] as &$values) {
-                $values['id'] = $this->iriConverter->getItemFromIri($values['id'])->getId();
+                $values['id'] = $this->iriConverter->getResourceFromIri($values['id'])->getId();
             }
         }
 
@@ -187,7 +193,7 @@ final class ApiNormalizer implements NormalizerInterface, DenormalizerInterface,
         $customFieldId = null;
         if (array_key_exists('customField', $data)) {
             $customField       = $data['customField'];
-            $customFieldEntity = $this->iriConverter->getItemFromIri($customField);
+            $customFieldEntity = $this->iriConverter->getResourceFromIri($customField);
             if ($customFieldEntity instanceof CustomField) {
                 $customFieldId = $customFieldEntity->getId();
             }

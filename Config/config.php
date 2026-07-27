@@ -276,25 +276,6 @@ $coParams = [
                     'mautic.custom.model.field',
                 ],
             ],
-            'mautic.custom.model.export_scheduler' => [
-                'class'     => MauticPlugin\CustomObjectsBundle\Model\CustomItemExportSchedulerModel::class,
-                'arguments' => [
-                    'doctrine.orm.entity_manager',
-                    'mautic.security',
-                    'event_dispatcher',
-                    'router',
-                    'translator',
-                    'mautic.helper.user',
-                    'monolog.logger',
-                    'mautic.helper.core_parameters',
-                    'mautic.helper.export',
-                    'mautic.helper.mailer',
-                    'mautic.custom.model.field.value',
-                    'custom_item.route.provider',
-                    'custom_item.xref.contact.repository',
-                    'custom_item.repository',
-                ],
-            ],
         ],
         'permissions' => [
             'custom_object.permissions' => [
@@ -540,13 +521,6 @@ $coParams = [
                     'mautic.security',
                 ],
             ],
-            'custom_object.session.provider_factory' => [
-                'class'     => MauticPlugin\CustomObjectsBundle\Provider\SessionProviderFactory::class,
-                'arguments' => [
-                    'session',
-                    'mautic.helper.core_parameters',
-                ],
-            ],
             'custom_object.route.provider' => [
                 'class'     => CustomObjectRouteProvider::class,
                 'arguments' => [
@@ -654,7 +628,7 @@ $coParams = [
     ],
 ];
 
-if (interface_exists('ApiPlatform\\Core\\Api\\IriConverterInterface')) {
+if (interface_exists('ApiPlatform\\Metadata\\IriConverterInterface')) {
     $coParams['services']['other']['api_platform.custom_object.serializer.api_normalizer_jsonld'] = [
         'class'            => MauticPlugin\CustomObjectsBundle\Serializer\ApiNormalizer::class,
         'decoratedService' => ['api_platform.jsonld.normalizer.item', 'api_platform.jsonld.normalizer.item.inner'],
